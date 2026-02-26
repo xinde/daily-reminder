@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>每日提醒 - 贴心助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #2d3436;
+            font-size: 2.8rem;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #636e72;
+            font-size: 1.3rem;
+            margin-bottom: 30px;
+        }
+
+        .time-display {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .current-time {
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: #2d3436;
+        }
+
+        .current-date {
+            font-size: 1.5rem;
+            color: #636e72;
+        }
+
+        .reminders {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .reminder-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .reminder-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+        }
+
+        .reminder-icon.water { background: #74b9ff; }
+        .reminder-icon.medicine { background: #ff7675; }
+        .reminder-icon.exercise { background: #55efc4; }
+        .reminder-icon.eat { background: #ffeaa7; }
+
+        .reminder-info {
+            flex: 1;
+        }
+
+        .reminder-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #2d3436;
+        }
+
+        .reminder-desc {
+            color: #636e72;
+            font-size: 1.1rem;
+        }
+
+        .reminder-time {
+            font-size: 1.3rem;
+            color: #0984e3;
+            font-weight: bold;
+        }
+
+        .reminder-toggle {
+            position: relative;
+            width: 80px;
+            height: 40px;
+        }
+
+        .reminder-toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.4s;
+            border-radius: 40px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 32px;
+            width: 32px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: 0.4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #00b894;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(40px);
+        }
+
+        .add-section {
+            max-width: 600px;
+            margin: 40px auto;
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .add-section h2 {
+            font-size: 1.6rem;
+            margin-bottom: 20px;
+            color: #2d3436;
+        }
+
+        .add-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .form-row input, .form-row select {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #dfe6e9;
+            border-radius: 12px;
+            font-size: 1.1rem;
+        }
+
+        .form-row input:focus, .form-row select:focus {
+            outline: none;
+            border-color: #00b894;
+        }
+
+        .add-btn {
+            padding: 15px;
+            background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .add-btn:hover {
+            transform: scale(1.02);
+        }
+
+        /* 提醒弹窗 */
+        .alert-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s;
+        }
+
+        .alert-overlay.hidden {
+            display: none;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .alert-box {
+            background: white;
+            border-radius: 25px;
+            padding: 40px;
+            text-align: center;
+            max-width: 400px;
+            animation: popIn 0.4s;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .alert-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+        }
+
+        .alert-title {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #2d3436;
+            margin-bottom: 10px;
+        }
+
+        .alert-desc {
+            font-size: 1.3rem;
+            color: #636e72;
+            margin-bottom: 25px;
+        }
+
+        .alert-btn {
+            padding: 15px 50px;
+            background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #636e72;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+    <h1>⏰ 每日提醒</h1>
+    <p class="subtitle">贴心照顾您的日常生活</p>
+    
+    <div class="time-display">
+        <div class="current-time" id="currentTime">00:00</div>
+        <div class="current-date" id="currentDate">加载中...</div>
+    </div>
+
+    <div class="reminders" id="reminders">
+        <!-- 预设提醒 -->
+        <div class="reminder-card">
+            <div class="reminder-icon water">💧</div>
+            <div class="reminder-info">
+                <div class="reminder-title">喝水</div>
+                <div class="reminder-desc">每天8杯水，保持健康</div>
+            </div>
+            <div class="reminder-time">08:00</div>
+            <label class="reminder-toggle">
+                <input type="checkbox" checked data-type="water">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="reminder-card">
+            <div class="reminder-icon medicine">💊</div>
+            <div class="reminder-info">
+                <div class="reminder-title">服药</div>
+                <div class="reminder-desc">按时服药，保持健康</div>
+            </div>
+            <div class="reminder-time">08:30</div>
+            <label class="reminder-toggle">
+                <input type="checkbox" checked data-type="medicine">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="reminder-card">
+            <div class="reminder-icon exercise">🚶</div>
+            <div class="reminder-info">
+                <div class="reminder-title">散步</div>
+                <div class="reminder-desc">适当运动，健康长寿</div>
+            </div>
+            <div class="reminder-time">09:00</div>
+            <label class="reminder-toggle">
+                <input type="checkbox" checked data-type="exercise">
+                <span class="slider"></span>
+            </label>
+        </div>
+
+        <div class="reminder-card">
+            <div class="reminder-icon eat">🍚</div>
+            <div class="reminder-info">
+                <div class="reminder-title">午餐</div>
+                <div class="reminder-desc">营养均衡最重要</div>
+            </div>
+            <div class="reminder-time">12:00</div>
+            <label class="reminder-toggle">
+                <input type="checkbox" checked data-type="eat">
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+
+    <div class="add-section">
+        <h2>➕ 添加自定义提醒</h2>
+        <div class="add-form">
+            <div class="form-row">
+                <input type="text" id="reminderTitle" placeholder="提醒名称">
+                <select id="reminderIcon">
+                    <option value="💊">💊 药物</option>
+                    <option value="💧">💧 喝水</option>
+                    <option value="🍚">🍚 吃饭</option>
+                    <option value="🚶">🚶 运动</option>
+                    <option value="😴">😴 休息</option>
+                    <option value="📺">📺 看电视</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <input type="time" id="reminderTime" value="10:00">
+                <input type="text" id="reminderDesc" placeholder="备注（可选）">
+            </div>
+            <button class="add-btn" onclick="addReminder()">添加提醒</button>
+        </div>
+    </div>
+
+    <!-- 提醒弹窗 -->
+    <div class="alert-overlay hidden" id="alertOverlay">
+        <div class="alert-box">
+            <div class="alert-icon" id="alertIcon">💧</div>
+            <div class="alert-title" id="alertTitle">喝水时间到！</div>
+            <div class="alert-desc" id="alertDesc">该喝水啦，保持健康！</div>
+            <button class="alert-btn" onclick="closeAlert()">知道了</button>
+        </div>
+    </div>
+
+    <script>
+        // 更新时间
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = 
+                now.toTimeString().slice(0, 5);
+            document.getElementById('currentDate').textContent = 
+                now.toLocaleDateString('zh-CN', { 
+                    weekday: 'long', 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric' 
+                });
+            
+            // 检查提醒
+            checkReminders(now);
+        }
+
+        // 提醒配置
+        const reminders = [
+            { time: '08:00', title: '喝水时间到！', desc: '该喝水啦，保持健康！', icon: '💧', enabled: true, type: 'water' },
+            { time: '08:30', title: '服药时间到！', desc: '该吃药了，记得按时服药！', icon: '💊', enabled: true, type: 'medicine' },
+            { time: '09:00', title: '散步时间到！', desc: '天气不错，出去走走吧！', icon: '🚶', enabled: true, type: 'exercise' },
+            { time: '12:00', title: '午餐时间到！', desc: '该吃午饭了，营养很重要！', icon: '🍚', enabled: true, type: 'eat' },
+            { time: '18:00', title: '晚餐时间到！', desc: '该吃晚饭了！', icon: '🍚', enabled: true, type: 'eat' },
+            { time: '21:00', title: '休息时间到！', desc: '该休息了，晚安！', icon: '😴', enabled: true, type: 'sleep' }
+        ];
+
+        // 存储已提醒的时间
+        const remindedTimes = new Set();
+
+        // 检查提醒
+        function checkReminders(now) {
+            const currentTime = now.toTimeString().slice(0, 5);
+            const key = currentTime + '-' + now.getDate();
+            
+            if (remindedTimes.has(key)) return;
+            
+            reminders.forEach(reminder => {
+                if (reminder.time === currentTime && reminder.enabled) {
+                    // 检查是否已读
+                    const readKey = key + reminder.title;
+                    if (!localStorage.getItem(readKey)) {
+                        showAlert(reminder);
+                        remindedTimes.add(key);
+                    }
+                }
+            });
+        }
+
+        // 显示提醒弹窗
+        function showAlert(reminder) {
+            document.getElementById('alertIcon').textContent = reminder.icon;
+            document.getElementById('alertTitle').textContent = reminder.title;
+            document.getElementById('alertDesc').textContent = reminder.desc;
+            document.getElementById('alertOverlay').classList.remove('hidden');
+            
+            // 播放提示音
+            try {
+                const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2teleD0VPHLK+JF2QBk5YMv5o3REGTpfyPqieEYZOV/K+qR6SRk5Xsv5pHpJGTleyPejekgZOV7K+KN6SBk5Xsj2onpHGTleyPeiekgZOV7I9qJ6Rxk5Xsj2onpHGTleyPeiekgZOV7I9qJ6Rxk5Xsj2onpHGTleyPeie');
+                audio.play();
+            } catch(e) {}
+        }
+
+        function closeAlert() {
+            document.getElementById('alertOverlay').classList.add('hidden');
+            const now = new Date();
+            const currentTime = now.toTimeString().slice(0, 5);
+            const key = currentTime + '-' + now.getDate();
+            localStorage.setItem(key + document.getElementById('alertTitle').textContent, 'true');
+        }
+
+        // 切换提醒开关
+        document.querySelectorAll('.reminder-toggle input').forEach(toggle => {
+            toggle.addEventListener('change', function() {
+                const type = this.dataset.type;
+                const reminder = reminders.find(r => r.type === type);
+                if (reminder) {
+                    reminder.enabled = this.checked;
+                }
+            });
+        });
+
+        // 添加自定义提醒
+        function addReminder() {
+            const title = document.getElementById('reminderTitle').value;
+            const icon = document.getElementById('reminderIcon').value;
+            const time = document.getElementById('reminderTime').value;
+            const desc = document.getElementById('reminderDesc').value;
+
+            if (!title || !time) {
+                alert('请填写提醒名称和时间！');
+                return;
+            }
+
+            reminders.push({
+                time,
+                title: title + '时间到！',
+                desc: desc || '该' + title + '了！',
+                icon,
+                enabled: true,
+                type: 'custom'
+            });
+
+            // 添加到界面
+            const div = document.createElement('div');
+            div.className = 'reminder-card';
+            div.innerHTML = `
+                <div class="reminder-icon" style="background: #dfe6e9;">${icon}</div>
+                <div class="reminder-info">
+                    <div class="reminder-title">${title}</div>
+                    <div class="reminder-desc">${desc || '自定义提醒'}</div>
+                </div>
+                <div class="reminder-time">${time}</div>
+                <label class="reminder-toggle">
+                    <input type="checkbox" checked>
+                    <span class="slider"></span>
+                </label>
+            `;
+            document.getElementById('reminders').appendChild(div);
+
+            // 清空表单
+            document.getElementById('reminderTitle').value = '';
+            document.getElementById('reminderDesc').value = '';
+        }
+
+        // 每分钟检查
+        updateTime();
+        setInterval(updateTime, 60000);
+    </script>
+</body>
+</html>
